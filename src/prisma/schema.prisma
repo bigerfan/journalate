@@ -28,6 +28,7 @@ model Settings {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   startingBalance Decimal  @map("starting_balance") @db.Decimal(20, 8)
   currency        String
+  checklist String[] @default([])
   maxRiskPct      Decimal  @map("max_risk_pct") @db.Decimal(7, 4)
   strategies      String[] @default([])
   updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz
@@ -51,6 +52,7 @@ model Trade {
   strategy   String?
   timeframe  String?
   notes      String?
+  checkItems TradeCheckItem[]
   imageUrl   String?  @map("image_url")
   openedAt   DateTime @map("opened_at") @db.Timestamptz
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
@@ -59,6 +61,20 @@ model Trade {
 
   @@index([userId, openedAt(sort: Desc)])
   @@map("trades")
+}
+
+model TradeCheckItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  tradeId   String   @map("trade_id") @db.Uuid
+  text      String
+  checked   Boolean  @default(false)
+  custom    Boolean  @default(false)
+  position  Int
+  createdAt DateTime @default(now()) @map("created_at")
+  trade     Trade    @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+
+  @@unique([tradeId, position])
+  @@map("trade_check_items")
 }
 
 model Close {
