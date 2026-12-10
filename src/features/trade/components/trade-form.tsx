@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Controller, RegisterOptions, useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Alert,
@@ -22,7 +22,8 @@ import { makeTradeFormSchema, type TradeFormValues } from "../schema";
 import type { Currency, Settings } from "@/features/settings/schema";
 import { riskAmount, rewardRisk, suggestedSize } from "../calc";
 import { tradeRepo } from "../repo";
-import type { Trade } from "../types";
+import type { Trade, TradeCheck } from "../types";
+import TradeChecklist from "./trade-checklist";
 import { getCurrencyFormatter, localNow, toLocalInput } from "@/lib/format";
 import { makeFieldProps } from "@/lib/form";
 
@@ -34,6 +35,7 @@ type Props = {
   equity?: number; // create mode only
   trade?: Trade; // present = edit mode
   hasCloses?: boolean; // edit mode: locks `side`
+  checks?: TradeCheck[]; // edit mode: the trade's own checklist
 };
 
 export default function TradeForm({
@@ -41,7 +43,19 @@ export default function TradeForm({
   equity = 0,
   trade,
   hasCloses = false,
+  checks: initialChecks,
 }: Props) {
+  // Kept outside react-hook-form on purpose: the server validates it, and the form's Zod schema
+  // stays untouched. Create mode starts from a copy of the template; edit mode from the trade's own list.
+  const [checks, setChecks] = useState<TradeCheck[]>(
+    () =>
+      initialChecks ??
+      settings.checklist.map((text) => ({
+        text,
+        checked: false,
+        custom: false,
+      })),
+  );
   const router = useRouter();
   const queryClient = useQueryClient();
   const isEdit = Boolean(trade);
@@ -131,6 +145,7 @@ export default function TradeForm({
       timeframe: v.timeframe?.trim() || undefined,
       notes: v.notes?.trim() || undefined,
       openedAt: new Date(v.openedAt).toISOString(),
+      checks, // always the full list; the server skips the write when nothing changed
     };
 
     try {
@@ -311,6 +326,13 @@ export default function TradeForm({
           sx={{ maxWidth: 240 }}
           {...field("fees", "number")}
         />
+
+        <Box>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+            چک‌لیست
+          </Typography>
+          <TradeChecklist value={checks} onChange={setChecks} />
+        </Box>
 
         <TextField
           label="چرا این معامله رو باز می‌کنی؟"

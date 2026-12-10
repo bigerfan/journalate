@@ -39,4 +39,8 @@ export type Close = {
   createdAt: string;
 };
 
+// trade/types.ts
+export type TradeCheck = { text: string; checked: boolean; custom: boolean };
+export type NewTradePayload = NewTrade & { checks: TradeCheck[] };
+
 export type NewClose = Omit<Close, "id" | "createdAt">;

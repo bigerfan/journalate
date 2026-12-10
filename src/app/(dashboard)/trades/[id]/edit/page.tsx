@@ -32,6 +32,7 @@ export default async function EditTradePage({
     <TradeEditView
       trade={data.trade}
       hasCloses={data.closes.length > 0}
+      checks={data.checks}
       settings={settings}
     />
   );

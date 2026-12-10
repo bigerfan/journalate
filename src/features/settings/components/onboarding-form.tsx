@@ -14,6 +14,7 @@ import {
 } from "@mui/material";
 import { CURRENCIES, SettingsSchema, type Settings } from "../schema";
 import { settingsRepo } from "../repo";
+import ChecklistTemplateEditor from "./checklist-template-editor";
 
 const toNum = (v: unknown) => (v === "" || v == null ? undefined : Number(v));
 
@@ -40,6 +41,7 @@ export default function OnboardingForm({
       currency: "USD",
       maxRiskPct: 1,
       strategies: [],
+      checklist: [],
     },
   });
 
@@ -166,6 +168,16 @@ export default function OnboardingForm({
                 helperText="اسم استراتژی رو وارد کن و Enter بزن. بعداً هم می‌تونی موارد بیشتری اضافه کنی."
               />
             )}
+          />
+        )}
+      />
+      <Controller
+        name="checklist"
+        control={control}
+        render={({ field }) => (
+          <ChecklistTemplateEditor
+            value={field.value ?? []}
+            onChange={field.onChange}
           />
         )}
       />

@@ -34,6 +34,7 @@ export default async function TradeDetailPage({
     <TradeDetailView
       trade={data.trade}
       closes={data.closes}
+      checks={data.checks}
       currency={settings.currency}
     />
   );

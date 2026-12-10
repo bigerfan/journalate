@@ -8,4 +8,5 @@ export const toSettings = (s: DbSettings): Settings => ({
   currency: s.currency as Currency,
   maxRiskPct: s.maxRiskPct.toNumber(),
   strategies: s.strategies,
+  checklist: s.checklist,
 });

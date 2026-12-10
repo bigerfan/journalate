@@ -1,3 +1,10 @@
+import {
+  CHECK_MAX_LENGTH,
+  MAX_TEMPLATE_ITEMS,
+  MAX_TRADE_CHECKS,
+  normalizeText,
+  sameText,
+} from "@/lib/checklist";
 import { z } from "zod";
 
 // These are API schemas (the stored shape), not the form schemas. The server re-checks every
@@ -6,7 +13,29 @@ const httpsUrl = z
   .url()
   .refine((u) => u.startsWith("https://"), "لینک باید با https شروع بشه");
 
-export const IdSchema = z.object({ id: z.string().uuid() });
+export const IdSchema = z.object({ id: z.uuid() });
+
+const checkText = z
+  .string()
+  .transform(normalizeText)
+  .refine(
+    (s) => s.length >= 1 && s.length <= CHECK_MAX_LENGTH,
+    `بین ۱ تا ${CHECK_MAX_LENGTH} کاراکتر`,
+  );
+
+const noDuplicates = (items: string[]) =>
+  items.every((t, i) => items.findIndex((o) => sameText(o, t)) === i);
+
+export const TradeCheckSchema = z.object({
+  text: checkText,
+  checked: z.boolean(),
+  custom: z.boolean(),
+});
+
+export const ChecklistTemplateSchema = z
+  .array(checkText)
+  .max(MAX_TEMPLATE_ITEMS)
+  .refine(noDuplicates, "موارد تکراری وجود داره");
 
 export const CreateTradeSchema = z
   .object({
@@ -27,7 +56,16 @@ export const CreateTradeSchema = z
     notes: z.string().optional(),
     imageUrl: httpsUrl.optional(),
     openedAt: z.coerce.date(),
+    checks: z
+      .array(TradeCheckSchema)
+      .max(MAX_TRADE_CHECKS)
+      .refine(
+        (items) => noDuplicates(items.map((c) => c.text)),
+        "موارد تکراری وجود داره",
+      )
+      .default([]),
   })
+
   .superRefine((v, ctx) => {
     const long = v.side === "long";
     if (long ? v.stop >= v.entry : v.stop <= v.entry) {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CURRENCIES } from "../schema";
+import { ChecklistTemplateSchema } from "@/features/trade/server/schema";
 
 // API schema for PUT /api/settings (the stored shape). Stricter than the form schema:
 // the currency must be one we support, and the numbers must fit the database columns.
@@ -9,6 +10,7 @@ export const UpsertSettingsSchema = z.object({
   currency: z.enum(CURRENCIES),
   // numeric(7,4), and a risk above 100% makes no sense
   maxRiskPct: z.number().positive().max(100),
+  checklist: ChecklistTemplateSchema.default([]),
   strategies: z
     .array(z.string().trim().min(1).max(50))
     .max(50)

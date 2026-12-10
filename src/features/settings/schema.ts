@@ -20,6 +20,7 @@ export const SettingsSchema = z.object({
     .positive("مقدار باید بیشتر از صفر باشد")
     .max(100, "مقدار نمی‌تواند بیشتر از ۱۰۰٪ باشد"),
   strategies: z.array(z.string()),
+  checklist: z.array(z.string()),
 });
 
 export type Settings = z.infer<typeof SettingsSchema>;

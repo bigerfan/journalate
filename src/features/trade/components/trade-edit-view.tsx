@@ -4,16 +4,22 @@ import Link from "next/link";
 import { Alert, Container, Link as MuiLink, Typography } from "@mui/material";
 
 import type { Settings } from "@/features/settings/schema";
-import type { Trade } from "../types";
+import type { Trade, TradeCheck } from "../types";
 import TradeForm from "./trade-form";
 
 type Props = {
   trade: Trade;
   settings: Settings;
   hasCloses: boolean;
+  checks: TradeCheck[];
 };
 
-export default function TradeEditView({ trade, settings, hasCloses }: Props) {
+export default function TradeEditView({
+  trade,
+  settings,
+  hasCloses,
+  checks,
+}: Props) {
   return (
     <Container maxWidth="lg" sx={{ py: 5 }}>
       <MuiLink
@@ -40,7 +46,12 @@ export default function TradeEditView({ trade, settings, hasCloses }: Props) {
         </Alert>
       )}
 
-      <TradeForm settings={settings} trade={trade} hasCloses={hasCloses} />
+      <TradeForm
+        settings={settings}
+        trade={trade}
+        hasCloses={hasCloses}
+        checks={checks}
+      />
     </Container>
   );
 }

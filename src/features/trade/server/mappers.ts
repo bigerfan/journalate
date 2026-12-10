@@ -2,7 +2,7 @@ import type {
   Close as DbClose,
   Trade as DbTrade,
 } from "@/generated/prisma/client";
-import type { Close, Trade } from "../types";
+import type { Close, Trade, TradeCheck } from "../types";
 
 // Prisma returns Decimal objects and Date objects; the UI and derive.ts use numbers and ISO strings.
 export const toTrade = (t: DbTrade): Trade => ({
@@ -37,4 +37,14 @@ export const toClose = (c: DbClose): Close => ({
   imageUrl: c.imageUrl ?? undefined,
   closedAt: c.closedAt.toISOString(),
   createdAt: c.createdAt.toISOString(),
+});
+
+export const toCheck = (r: {
+  text: string;
+  checked: boolean;
+  custom: boolean;
+}): TradeCheck => ({
+  text: r.text,
+  checked: r.checked,
+  custom: r.custom,
 });

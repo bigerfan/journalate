@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { HttpError } from "@/lib/http";
-import { toClose, toTrade } from "./mappers";
+import { toCheck, toClose, toTrade } from "./mappers";
 import type { CreateCloseInput, CreateTradeInput } from "./schema";
 import { SessionUser } from "@/lib/auth";
 
@@ -25,8 +25,15 @@ export async function createTrade(user: SessionUser, input: CreateTradeInput) {
     );
   }
   const riskAmount = input.size * Math.abs(input.entry - input.stop);
+  const { checks, ...tradeData } = input;
+
   const row = await prisma.trade.create({
-    data: { ...input, riskAmount, userId: user.id },
+    data: {
+      ...tradeData,
+      riskAmount,
+      userId: user.id,
+      checkItems: { create: checks.map((c, position) => ({ ...c, position })) },
+    },
   });
   return toTrade(row);
 }
@@ -42,7 +49,13 @@ export async function updateTrade(
     await tx.$queryRaw`SELECT id FROM trades WHERE id = ${id}::uuid FOR UPDATE`;
     const existing = await tx.trade.findFirst({
       where: { id, userId: user.id },
-      include: { closes: { select: { closedAt: true } } },
+      include: {
+        closes: { select: { closedAt: true } },
+        checkItems: {
+          orderBy: { position: "asc" },
+          select: { text: true, checked: true, custom: true },
+        },
+      },
     });
     if (!existing) throw new HttpError(404, "معامله پیدا نشد.");
 
@@ -59,6 +72,26 @@ export async function updateTrade(
         409,
         "زمان بازشدن معامله نمیتونه از اولین کلوز زودتر باشه",
       );
+    }
+
+    const unchangedChecks =
+      existing.checkItems.length === input.checks.length &&
+      existing.checkItems.every((e, i) => {
+        const c = input.checks[i];
+        return (
+          e.text === c.text && e.checked === c.checked && e.custom === c.custom
+        );
+      });
+
+    if (!unchangedChecks) {
+      await tx.tradeCheckItem.deleteMany({ where: { tradeId: id } });
+      await tx.tradeCheckItem.createMany({
+        data: input.checks.map((c, position) => ({
+          ...c,
+          position,
+          tradeId: id,
+        })),
+      });
     }
 
     const row = await tx.trade.update({
@@ -146,6 +179,7 @@ export async function getTradeWithCloses(user: SessionUser, id: string) {
     where: { id, userId: user.id }, // the ownership filter, as in every other service
     include: {
       closes: { orderBy: [{ closedAt: "asc" }, { createdAt: "asc" }] },
+      checkItems: { orderBy: { position: "asc" } },
     },
   });
   if (!row) throw new HttpError(404, "معامله پیدا نشد.");
@@ -153,5 +187,6 @@ export async function getTradeWithCloses(user: SessionUser, id: string) {
   return {
     trade: toTrade(row),
     closes: row.closes.map(toClose),
+    checks: row.checkItems.map(toCheck),
   };
 }
